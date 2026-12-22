@@ -14,7 +14,10 @@
 #include <string.h>
 
 #include <cui/cui.h>
+#include <cui/cui_app.h>
 #include "app.h"
+#include "resource.h"
+#include <time.h>
 
 /* Value from k seconds ago (0 = newest). */
 static int long_index(const app_state *s, int k) {
@@ -223,11 +226,55 @@ static void ping_row(cui_ctx *ui, int i, const ui_env *env) {
     }
 }
 
+/* Title logo: images/logo.png, embedded as raw RGBA in the app resources. */
+static cui_texture g_logo_tex = 0;
+static bool g_logo_tried = false;
+
+static void load_logo(cui_ctx *ui) {
+    if (g_logo_tried) return;
+    g_logo_tried = true;
+    HRSRC res = FindResourceA(NULL, MAKEINTRESOURCEA(IDR_LOGO_RGBA), RT_RCDATA);
+    if (!res || SizeofResource(NULL, res) != SERVA_LOGO_SIZE * SERVA_LOGO_SIZE * 4) return;
+    HGLOBAL h = LoadResource(NULL, res);
+    const void *px = h ? LockResource(h) : NULL;
+    if (!px) return;
+    g_logo_tex = cui_image_create(ui, SERVA_LOGO_SIZE, SERVA_LOGO_SIZE, px);
+}
+
+/* About dialog: shown while its open flag is true. */
+static bool g_about_open = false;
+
+static void about_dialog(cui_ctx *ui) {
+    if (!g_about_open) return;
+    load_logo(ui);
+    cui_dialog(ui, "About Serva", &g_about_open, .width = 420) {
+        cui_column(ui, .gap = 8, .align = CUI_ALIGN_CENTER, .width = CUI_FILL) {
+            if (g_logo_tex) cui_image(ui, g_logo_tex, .width = CUI_PX(88), .height = CUI_PX(88), .radius = 18);
+            cui_heading(ui, "Serva", 2);
+            cui_secondary(ui, "Version " SERVA_VERSION " - System Monitor");
+            cui_text(ui, "Real-time system monitor for Windows: CPU, GPU, memory, disk, network, ping and speed test.",
+                     .size = 13, .color = CUI_COLOR_TEXT_SECONDARY);
+            if (cui_link(ui, SERVA_REPO_URL)) cui_app_open_url(SERVA_REPO_URL);
+            time_t now = time(NULL);
+            struct tm *lt = localtime(&now);
+            int year = lt ? lt->tm_year + 1900 : 2026;
+            char copyright[64];
+            snprintf(copyright, sizeof copyright, "Copyright (c) %d Anes Diaf", year);
+            cui_muted(ui, copyright);
+        }
+        cui_dialog_footer(ui) {
+            if (cui_button(ui, "Close")) g_about_open = false;
+        }
+    }
+}
+
 static void header(cui_ctx *ui, app_state *s) {
+    load_logo(ui);
     cui_row(ui, .gap = 12, .align = CUI_ALIGN_CENTER, .wrap = true, .width = CUI_FILL) {
+        if (g_logo_tex) cui_image(ui, g_logo_tex, .width = CUI_PX(44), .height = CUI_PX(44), .radius = 10);
         cui_column(ui, .gap = 2, .width = CUI_GROW(1), .min_width = 260) {
-            cui_heading(ui, "System Monitor", 2);
-            cui_secondary(ui, "CPU, GPU, memory, network, ping and speed test, live");
+            cui_heading(ui, "Serva", 2);
+            cui_secondary(ui, "System Monitor - CPU, GPU, memory, network, ping and speed test, live");
         }
         cui_row(ui, .gap = 10, .align = CUI_ALIGN_CENTER) {
             cui_text(ui, "Update every", .size = 12, .color = CUI_COLOR_TEXT_SECONDARY, .nowrap = true);
@@ -239,7 +286,9 @@ static void header(cui_ctx *ui, app_state *s) {
         char live[48];
         snprintf(live, sizeof live, "Live, %s", g_tick_labels[s->tick_index]);
         cui_badge(ui, live, .tone = CUI_TONE_SUCCESS, .dot = true);
+        if (cui_icon_button(ui, CUI_ICON_INFO, .variant = CUI_BUTTON_GHOST, .tooltip = "About Serva")) g_about_open = true;
     }
+    about_dialog(ui);
 }
 
 /* Formats a temperature x10 into a badge string; shows "Temp n/a" when unknown. */

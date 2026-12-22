@@ -3,6 +3,7 @@
 #define SERVA_APP_H
 
 #define SERVA_VERSION "0.1"
+#define SERVA_REPO_URL "https://github.com/anesdiaf/serva"
 
 #include <stdbool.h>
 #include <stddef.h>

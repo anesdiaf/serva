@@ -1,0 +1,8 @@
+#include <windows.h>
+#include "resource.h"
+
+/* App icon (window, taskbar and Explorer) from images/logo.ico. */
+IDI_APP_ICON ICON "images/logo.ico"
+
+/* Title logo: images/logo.png resized to 128x128, raw RGBA, made by cmake/gen_logo.ps1. */
+IDR_LOGO_RGBA RCDATA "images/logo.rgba"

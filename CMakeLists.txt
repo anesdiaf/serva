@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.14)
-project(serva VERSION 0.1.0 LANGUAGES C)
+project(serva VERSION 0.1.0 LANGUAGES C RC)
 
 include(FetchContent)
 FetchContent_Declare(cui
@@ -25,7 +25,7 @@ set_target_properties(serva_ui_hot PROPERTIES
     PDB_OUTPUT_DIRECTORY "$(OutDir)"
     PDB_OUTPUT_DIRECTORY_DEBUG "$(OutDir)")
 
-add_executable(serva main.c)
+add_executable(serva main.c app.rc)
 # Release: ui.c is compiled into the exe, so there is one file and no hot reload.
 target_sources(serva PRIVATE $<$<NOT:$<CONFIG:Debug>>:ui.c>)
 target_compile_definitions(serva PRIVATE

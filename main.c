@@ -30,6 +30,7 @@
 #include <dxgi.h>
 
 #include "app.h"
+#include "resource.h"
 
 static PDH_HQUERY g_pdh_query;
 static PDH_HCOUNTER g_pdh_gpu_util;
@@ -916,9 +917,27 @@ static void hot_swap_ui(void) {
 
 #endif /* SERVA_HOT_RELOAD */
 
+/* Sets the window icon from the app icon resource (images/logo.ico).
+ * The CUI app layer creates the window itself, so find it by its title once. */
+static void apply_window_icon(void) {
+    static bool done = false;
+    if (done) return;
+    HWND hwnd = FindWindowA(NULL, "Serva " SERVA_VERSION " - System Monitor");
+    if (!hwnd) return;
+    HINSTANCE inst = GetModuleHandleA(NULL);
+    HICON hicon_big = (HICON)LoadImageA(inst, MAKEINTRESOURCEA(IDI_APP_ICON), IMAGE_ICON,
+                                        GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON), 0);
+    HICON hicon_small = (HICON)LoadImageA(inst, MAKEINTRESOURCEA(IDI_APP_ICON), IMAGE_ICON,
+                                          GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), 0);
+    if (hicon_big) SendMessageA(hwnd, WM_SETICON, ICON_BIG, (LPARAM)hicon_big);
+    if (hicon_small) SendMessageA(hwnd, WM_SETICON, ICON_SMALL, (LPARAM)hicon_small);
+    if (hicon_big || hicon_small) done = true;
+}
+
 /* Sampling and wakeups stay in the exe; the drawing is in ui.c. */
 static void frame(cui_ctx *ui, void *user) {
     app_state *s = user;
+    apply_window_icon();
 
     double tick_ms = g_tick_ms[s->tick_index];
     double now = now_ms();
