@@ -1,0 +1,6 @@
+{
+    "C_Cpp.default.includePath": [
+        "${workspaceFolder}/build/_deps/cui-src/include"
+    ],
+    "C_Cpp.default.cStandard": "c99"
+}
